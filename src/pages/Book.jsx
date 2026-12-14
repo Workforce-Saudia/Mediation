@@ -7,6 +7,7 @@ import Icon from '../components/Icon'
 import Markdown from '../components/Markdown'
 import DynamicForm from '../components/DynamicForm'
 import { Flag, Spinner, usePageTitle } from '../components/common'
+import { ageLabel } from '../lib/workerAttrs'
 
 export default function Book() {
   const { code } = useParams()
@@ -23,7 +24,7 @@ export default function Book() {
     ;(async () => {
       const { data } = await supabase
         .from('workers')
-        .select('id,worker_code,name,age,photo_url,cv_url,status,countries(code,name_ar,name_en),worker_professions(cv_url,professions(id,slug,name_ar,name_en))')
+        .select('id,worker_code,name,age,religion,photo_url,cv_url,status,countries(code,name_ar,name_en),worker_professions(cv_url,professions(id,slug,name_ar,name_en))')
         .eq('worker_code', code)
         .eq('status', 'published')
         .maybeSingle()
@@ -76,7 +77,8 @@ export default function Book() {
               <h2>{w.name}</h2>
               <dl className="worker-meta">
                 <div><dt>{t('worker_id')}</dt><dd dir="ltr">{w.worker_code}</dd></div>
-                {w.age ? <div><dt>{t('age')}</dt><dd>{w.age}</dd></div> : null}
+                {w.age ? <div><dt>{t('age')}</dt><dd><bdi>{ageLabel(w.age)}</bdi> {t('years')}</dd></div> : null}
+                {w.religion ? <div><dt>{t('religion')}</dt><dd>{t(`religion_${w.religion}`)}</dd></div> : null}
                 {w.countries && (
                   <div><dt>{t('nationality')}</dt><dd><Flag code={w.countries.code} /> {pick(w.countries, 'name')}</dd></div>
                 )}

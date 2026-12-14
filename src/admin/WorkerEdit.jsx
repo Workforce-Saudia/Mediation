@@ -8,8 +8,9 @@ import Icon from '../components/Icon'
 import { Spinner } from '../components/common'
 import { PageHeader, StatusBadge, Uploader } from './ui'
 import { changeWorkerStatus } from './WorkersAdmin'
+import { AGE_OPTIONS, RELIGIONS, ageLabel } from '../lib/workerAttrs'
 
-const EMPTY = { worker_code: '', name: '', age: '', country_id: '', photo_url: '', cv_url: '', notes: '' }
+const EMPTY = { worker_code: '', name: '', age: '', religion: '', country_id: '', photo_url: '', cv_url: '', notes: '' }
 const CV_TYPES = ['pdf', 'png', 'jpg', 'jpeg']
 
 export default function WorkerEdit() {
@@ -45,7 +46,7 @@ export default function WorkerEdit() {
         navigate('/admin/workers')
         return
       }
-      const loaded = { ...EMPTY, ...wr.data, age: wr.data.age ?? '', notes: wr.data.notes ?? '' }
+      const loaded = { ...EMPTY, ...wr.data, age: wr.data.age ?? '', religion: wr.data.religion ?? '', notes: wr.data.notes ?? '' }
       setW(loaded)
       const map = {}
       for (const r of wp.data || []) map[r.profession_id] = { checked: true, cv_url: r.cv_url || '' }
@@ -71,7 +72,8 @@ export default function WorkerEdit() {
     if (!w.country_id) errs.country_id = t('err_required')
     const selected = Object.entries(profs).filter(([, v]) => v.checked)
     if (!selected.length) errs.professions = t('err_choose_profession')
-    if (w.age && (Number(w.age) < 16 || Number(w.age) > 80)) errs.age = t('err_age')
+    if (w.age === '' || w.age === null) errs.age = t('err_age')
+    if (!w.religion) errs.religion = t('err_religion')
     setErrors(errs)
     if (Object.keys(errs).length) {
       toast(t('fix_errors'), 'error')
@@ -82,6 +84,7 @@ export default function WorkerEdit() {
       worker_code: w.worker_code.trim(),
       name: w.name.trim(),
       age: w.age === '' ? null : Number(w.age),
+      religion: w.religion || null,
       country_id: w.country_id,
       photo_url: w.photo_url || null,
       cv_url: w.cv_url || null,
@@ -109,7 +112,7 @@ export default function WorkerEdit() {
     if (!isNew && original.current) {
       const o = original.current
       const changed = []
-      const fields = { worker_code: 'Worker ID', name: 'Name', age: 'Age', country_id: 'Country', photo_url: 'Photo', cv_url: 'Default CV', notes: 'Notes' }
+      const fields = { worker_code: 'Worker ID', name: 'Name', age: 'Age', religion: 'Religion', country_id: 'Country', photo_url: 'Photo', cv_url: 'Default CV', notes: 'Notes' }
       for (const [k, label] of Object.entries(fields)) {
         if (String(o.w[k] ?? '') !== String(w[k] ?? '')) changed.push(label)
       }
@@ -175,9 +178,22 @@ export default function WorkerEdit() {
               {errors.name && <div className="field-error">{errors.name}</div>}
             </div>
             <div className="field">
-              <label>{t('age')}</label>
-              <input className={`input ${errors.age ? 'invalid' : ''}`} type="number" min="16" max="80" dir="ltr" value={w.age} onChange={(e) => set({ age: e.target.value })} />
+              <label>{t('age')} <span className="req">*</span></label>
+              <select className={`input ${errors.age ? 'invalid' : ''}`} value={String(w.age)} onChange={(e) => set({ age: e.target.value === '' ? '' : Number(e.target.value) })}>
+                <option value="">{t('select_placeholder')}</option>
+                {/* an older worker saved with an age outside 18–65 keeps it until changed */}
+                {w.age !== '' && !AGE_OPTIONS.includes(Number(w.age)) && <option value={String(w.age)}>{w.age}</option>}
+                {AGE_OPTIONS.map((a) => <option key={a} value={String(a)}>{ageLabel(a)}</option>)}
+              </select>
               {errors.age && <div className="field-error">{errors.age}</div>}
+            </div>
+            <div className="field">
+              <label>{t('religion')} <span className="req">*</span></label>
+              <select className={`input ${errors.religion ? 'invalid' : ''}`} value={w.religion} onChange={(e) => set({ religion: e.target.value })}>
+                <option value="">{t('select_placeholder')}</option>
+                {RELIGIONS.map((r) => <option key={r} value={r}>{t(`religion_${r}`)}</option>)}
+              </select>
+              {errors.religion && <div className="field-error">{errors.religion}</div>}
             </div>
             <div className="field">
               <label>{t('country')} <span className="req">*</span></label>

@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useLang } from '../lib/i18n'
 import { useContent } from '../lib/content'
 import { captureUtm, injectGtm } from '../lib/analytics'
+import { initPixels, pixelPageView } from '../lib/pixels'
 import { isConfigured, supabase } from '../lib/supabase'
 import Icon from './Icon'
 import LogoMark from './LogoMark'
@@ -26,6 +27,21 @@ function ScrollManager() {
   return null
 }
 
+/** Ad pixels (Meta, Snapchat, TikTok, Google) – IDs from the dashboard; one page view per page */
+const PIXEL_KEYS = ['meta_pixel_id', 'snap_pixel_id', 'tiktok_pixel_id', 'ga4_id', 'google_ads_id', 'google_ads_lead_label', 'google_ads_whatsapp_label']
+function PixelManager() {
+  const { c } = useContent()
+  const { pathname } = useLocation()
+  const ready = useRef(false)
+  useEffect(() => {
+    initPixels(Object.fromEntries(PIXEL_KEYS.map((k) => [k, c(k)])))
+    ready.current = true
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (ready.current) pixelPageView()
+  }, [pathname])
+  return null
+}
 /** Extra forms (created in the dashboard) with their website placement */
 function usePlacedForms() {
   const [forms, setForms] = useState([])
@@ -191,6 +207,7 @@ export default function PublicLayout() {
     <div className="site">
       {!isConfigured && <div className="preview-bar">Preview mode — connect Supabase (see README) to enable workers, forms and the dashboard.</div>}
       <ScrollManager />
+      <PixelManager />
       <Header forms={forms} />
       <main className="site-main">
         <Outlet context={{ forms }} />

@@ -6,6 +6,8 @@
 //  - a visit ends when the tab is closed or after 30 minutes without activity,
 //    so a campaign link opened earlier never sticks to later visits.
 
+import { pixelEvent } from './pixels'
+
 const KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid', 'ttclid', 'sccid']
 const STORE = 'wfs_visit'
 const VISIT_TIMEOUT = 30 * 60 * 1000
@@ -79,9 +81,13 @@ export function getUtm() {
   return out
 }
 
+/** Website event → GTM dataLayer + every ad pixel set up in the dashboard */
 export function track(event, params = {}) {
   window.dataLayer = window.dataLayer || []
   window.dataLayer.push({ event, ...params })
+  try {
+    pixelEvent(event, params)
+  } catch { /* a blocked pixel must never break the site */ }
 }
 
 let gtmLoaded = false

@@ -6,6 +6,7 @@ import { toast } from '../lib/toast'
 import Icon from '../components/Icon'
 import { Flag, Spinner } from '../components/common'
 import { Empty, PageHeader, StatusBadge } from './ui'
+import { AGE_BANDS, RELIGIONS, ageLabel, bandLabel, hasReligion, inAgeBand } from '../lib/workerAttrs'
 
 export async function changeWorkerStatus(id, action, t) {
   const { error } = await supabase.rpc('set_worker_status', { p_worker_id: id, p_action: action })
@@ -29,6 +30,8 @@ export default function WorkersAdmin() {
   const prof = sp.get('profession') || ''
   const country = sp.get('country') || ''
   const q = sp.get('q') || ''
+  const ageSel = sp.get('age') || ''
+  const relSel = sp.get('religion') || ''
   const setFilter = (k, v) => {
     const next = new URLSearchParams(sp)
     if (v) next.set(k, v)
@@ -41,7 +44,7 @@ export default function WorkersAdmin() {
       fetchAll(() =>
         supabase
           .from('workers')
-          .select('id,worker_code,name,age,status,published_at,photo_url,cv_url,country_id,publish_count,worker_professions(profession_id,cv_url)')
+          .select('id,worker_code,name,age,religion,status,published_at,photo_url,cv_url,country_id,publish_count,worker_professions(profession_id,cv_url)')
           .order('created_at', { ascending: false }),
       ).catch(() => []),
       supabase.from('professions').select('*').order('sort'),
@@ -66,10 +69,12 @@ export default function WorkersAdmin() {
       if (status && w.status !== status) return false
       if (country && w.country_id !== country) return false
       if (prof && !(w.worker_professions || []).some((x) => x.profession_id === prof)) return false
+      if (!inAgeBand(w.age, ageSel)) return false
+      if (!hasReligion(w.religion, relSel)) return false
       if (needle && !`${w.name} ${w.worker_code}`.toLowerCase().includes(needle)) return false
       return true
     })
-  }, [rows, status, country, prof, q])
+  }, [rows, status, country, prof, q, ageSel, relSel])
 
   // Excel: sheet 1 = full profiles (of the workers currently shown by the filters), sheet 2 = activity log
   const [exporting, setExporting] = useState(false)
@@ -93,7 +98,7 @@ export default function WorkersAdmin() {
       const workers = (full.data || []).sort((a, b) => order[a.id] - order[b.id])
 
       const H = [
-        t('worker_id'), t('name'), t('age'), t('country'), t('professions'), t('status'),
+        t('worker_id'), t('name'), t('age'), t('religion'), t('country'), t('professions'), t('status'),
         t('published_at'), t('first_published_at'), t('retired_at'), t('publish_count'),
         t('last_published_by'), t('last_retired_by'),
         t('created_at'), t('created_by'), t('updated_at'), t('updated_by'),
@@ -105,7 +110,7 @@ export default function WorkersAdmin() {
         const pub = lastBy(w.id, ['published', 'republished'])
         const ret = lastBy(w.id, ['retired'])
         return [
-          w.worker_code, w.name, w.age ?? '', co ? pick(co, 'name') : '',
+          w.worker_code, w.name, ageLabel(w.age), w.religion ? t(`religion_${w.religion}`) : '', co ? pick(co, 'name') : '',
           wps.map((x) => pick(profById[x.profession_id], 'name')).filter(Boolean).join(' / '),
           t(`status_${w.status}`),
           d(w.published_at), d(w.first_published_at), d(w.retired_at), w.publish_count,
@@ -175,6 +180,16 @@ export default function WorkersAdmin() {
           <option value="">{t('all_countries')}</option>
           {countries.map((c) => <option key={c.id} value={c.id}>{pick(c, 'name')}</option>)}
         </select>
+        <select className="input" value={ageSel} onChange={(e) => setFilter('age', e.target.value)} aria-label={t('age_range')}>
+          <option value="">{t('all_ages')}</option>
+          {AGE_BANDS.map((b) => <option key={b.id} value={b.id}>{t('age')}: {bandLabel(b.id)}</option>)}
+          <option value="none">{t('age')}: {t('not_specified')}</option>
+        </select>
+        <select className="input" value={relSel} onChange={(e) => setFilter('religion', e.target.value)} aria-label={t('religion')}>
+          <option value="">{t('religion')}: {t('all_religions')}</option>
+          {RELIGIONS.map((r) => <option key={r} value={r}>{t(`religion_${r}`)}</option>)}
+          <option value="none">{t('religion')}: {t('not_specified')}</option>
+        </select>
       </div>
 
       {rows === null ? (
@@ -205,7 +220,11 @@ export default function WorkersAdmin() {
                     <tr key={w.id}>
                       <td>{w.photo_url ? <img className="thumb" src={w.photo_url} alt="" /> : <span className="thumb thumb-empty"><Icon name="user" size={18} /></span>}</td>
                       <td dir="ltr" className="mono">{w.worker_code}</td>
-                      <td><Link to={`/admin/workers/${w.id}`}><b>{w.name}</b></Link>{w.age ? <div className="muted small">{t('age')}: {w.age}</div> : null}</td>
+                      <td><Link to={`/admin/workers/${w.id}`}><b>{w.name}</b></Link>{w.age || w.religion ? (
+                        <div className="muted small">
+                          {[w.age ? `${t('age')}: ${ageLabel(w.age)}` : '', w.religion ? t(`religion_${w.religion}`) : ''].filter(Boolean).join(' · ')}
+                        </div>
+                      ) : null}</td>
                       <td className="nowrap">{co && <><Flag code={co.code} /> {pick(co, 'name')}</>}</td>
                       <td>{(w.worker_professions || []).map((x) => profById[x.profession_id]).filter(Boolean).map((p) => <span key={p.id} className="tag sm">{pick(p, 'name')}</span>)}</td>
                       <td>

@@ -241,7 +241,7 @@ export default function DynamicForm({ slug, prefill = {}, readOnly = [], extra =
       )
       return
     }
-    track('form_submit', { form: slug })
+    track('form_submit', { form: slug, ...(data.worker_code ? { worker: data.worker_code } : {}) })
     if (onSuccess) onSuccess()
     else navigate(`/thank-you?form=${slug}`)
   }

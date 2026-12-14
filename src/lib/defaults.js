@@ -24,6 +24,7 @@ export const CONTENT_GROUPS = [
   { id: 'terms', ar: 'الشروط والأحكام', en: 'Terms & conditions', preview: '/terms' },
   { id: 'privacy', ar: 'سياسة الخصوصية (PDPL)', en: 'Privacy policy (PDPL)', preview: '/privacy' },
   { id: 'thankyou', ar: 'صفحة الشكر', en: 'Thank-you page', preview: '/thank-you' },
+  { id: 'tracking', ar: 'بكسلات الإعلانات والتتبع', en: 'Ad pixels & tracking', preview: '/' },
 ]
 
 const E = (group, key, kind, label, ar, en) => ({ group, key, kind, label, ar, en })
@@ -45,8 +46,17 @@ export const CONTENT_DEFAULTS = [
   S('general', 'email', 'setting', ['البريد الإلكتروني', 'Email'], ''),
   S('general', 'cr_number', 'setting', ['رقم السجل التجاري', 'Commercial registration no.'], '7002891070'),
   E('general', 'footer_about', 'textarea', ['نبذة في التذييل', 'Footer description'], 'حلول متكاملة لتوفير الكوادر البشرية بكفاءة واحترافية.', 'Integrated manpower solutions delivered efficiently and professionally.'),
-  S('general', 'gtm_id', 'setting', ['معرف Google Tag Manager (مثل GTM-XXXXXXX) لتتبع الحملات', 'Google Tag Manager ID (e.g. GTM-XXXXXXX) for campaign tracking'], ''),
 
+  // ---------- Ad pixels & tracking ----------
+  // Leave a field empty to switch that platform off. Do NOT also add the same pixel inside Google Tag Manager (events would count twice).
+  S('tracking', 'meta_pixel_id', 'setting', ['Meta (فيسبوك/إنستغرام) – رقم البكسل (Pixel ID، أرقام فقط)', 'Meta (Facebook/Instagram) – Pixel ID (digits only)'], ''),
+  S('tracking', 'snap_pixel_id', 'setting', ['سناب شات – رقم البكسل (Pixel ID)', 'Snapchat – Pixel ID'], ''),
+  S('tracking', 'tiktok_pixel_id', 'setting', ['تيك توك – رقم البكسل (Pixel ID)', 'TikTok – Pixel ID'], ''),
+  S('tracking', 'ga4_id', 'setting', ['Google Analytics 4 – معرف القياس (مثل G-XXXXXXXXXX)', 'Google Analytics 4 – Measurement ID (e.g. G-XXXXXXXXXX)'], ''),
+  S('tracking', 'google_ads_id', 'setting', ['إعلانات جوجل – معرف الحساب للتحويلات (مثل AW-123456789)', 'Google Ads – conversion ID (e.g. AW-123456789)'], ''),
+  S('tracking', 'google_ads_lead_label', 'setting', ['إعلانات جوجل – تسمية تحويل "طلب حجز / عميل محتمل" (Conversion label)', 'Google Ads – conversion label for "Lead / booking request"'], ''),
+  S('tracking', 'google_ads_whatsapp_label', 'setting', ['إعلانات جوجل – تسمية تحويل "نقرة واتساب" (اختياري)', 'Google Ads – conversion label for "WhatsApp click" (optional)'], ''),
+  S('tracking', 'gtm_id', 'setting', ['Google Tag Manager (اختياري، مثل GTM-XXXXXXX) — لأي أدوات إضافية', 'Google Tag Manager (optional, e.g. GTM-XXXXXXX) — for any extra tools'], ''),
   // ---------- Hero ----------
   S('hero', 'hero_image', 'image', ['صورة البانر (يفضل 1920×900)', 'Banner image (1920×900 recommended)'], ''),
   E('hero', 'hero_badge', 'text', ['شارة صغيرة فوق العنوان', 'Small badge above title'], 'خدمة الوساطة عبر مساند', 'Mediation service via Musaned'),

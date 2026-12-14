@@ -85,7 +85,7 @@ npx netlify-cli deploy --build --prod
 
 ### 3. First login
 Go to `https://your-site/admin/login` and sign in with username `admin` and the password you set. Then:
-1. **Website content → General settings**: logo, WhatsApp number, phone, email, Google Tag Manager ID.
+1. **Website content → General settings**: logo, WhatsApp number, phone, email. Ad pixel IDs go under **Website content → Ad pixels & tracking**.
 2. **Website content → Home – Hero banner**: upload the banner image and edit the headline and button.
 3. **Professions & countries**: adjust the lists.
 4. **Workers → Add worker**: add profiles, then **Publish**.
@@ -146,9 +146,21 @@ Forms created in **Forms & fields** always get their own page (`/form/<slug>`) a
 **Webhooks & automation**: paste a webhook URL, such as Zapier's *Catch Hook*. Each new form entry is then sent automatically as JSON. You can also send events when a worker is published or retired. Supabase sends these from the database itself (`pg_net`), so they keep working whatever the hosting is.
 
 ### Campaign tracking
-- Put your **Google Tag Manager ID** in General settings. Add GA4, Meta Pixel, Snap and TikTok tags inside GTM.
-- The site pushes these `dataLayer` events: `form_submit` (with `form`), `cta_click`, `choose_worker`, `view_cv`, `whatsapp_click`.
-- Use `/thank-you` as the conversion URL.
+- **Website content → Ad pixels & tracking**: paste the Meta, Snapchat and TikTok pixel IDs, the GA4 measurement ID, and the Google Ads conversion ID + labels. Empty = that platform is off. Code: `src/lib/pixels.js`.
+- Events sent automatically to every pixel that is set up:
+
+| Website action | Meta | TikTok | Snapchat | Google |
+|---|---|---|---|---|
+| Any page | PageView | page | PAGE_VIEW | page_view |
+| Show CV | ViewContent | ViewContent | VIEW_CONTENT | view_item |
+| Choose worker | InitiateCheckout | InitiateCheckout | START_CHECKOUT | begin_checkout |
+| Booking / campaign form sent | Lead | SubmitForm | SIGN_UP | generate_lead + Ads "Lead" conversion |
+| Contact form sent | Contact | Contact | – | contact_form_submit |
+| WhatsApp button | Contact | Contact | – | whatsapp_click + Ads "WhatsApp" conversion (optional) |
+| Age/religion filter | – | Search | SEARCH | search |
+
+- Do **not** also add the same pixels inside Google Tag Manager, or every event counts twice. GTM (optional) is for extra tools only. The same events are pushed to the GTM `dataLayer`: `form_submit` (with `form`, `worker`), `cta_click`, `choose_worker`, `view_cv`, `whatsapp_click`, `filter_workers`.
+- `/thank-you` can still be used as a conversion URL.
 
 ### Editing text
 **Website content** lists every headline, paragraph, button (text and destination), image and setting, in Arabic and English. Long text accepts simple formatting: `## heading`, `- bullet`, `**bold**`, `[link](https://…)`.
